@@ -1,0 +1,1146 @@
+{
+  "info": {
+    "name": "Thai Health Chain: แล็บ API + Blockchain (ข้อมูลสมมติ)",
+    "description": "ใช้คู่กับ server.js (node server.js) หรือเว็บเดโม  เปลี่ยนตัวแปร base เป็นที่อยู่เครื่องอาจารย์ในห้อง เช่น http://192.168.1.20:3000\nรันทั้งโฟลเดอร์ D ด้วย Collection Runner ต้องผ่านทุก test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "thaiId",
+      "value": "0990000000011"
+    },
+    {
+      "key": "patientId",
+      "value": "pt-001"
+    },
+    {
+      "key": "obsId",
+      "value": ""
+    },
+    {
+      "key": "recordId",
+      "value": ""
+    },
+    {
+      "key": "patientRef",
+      "value": ""
+    },
+    {
+      "key": "consentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0 รีเซ็ตข้อมูล",
+      "item": [
+        {
+          "name": "POST /admin/reset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/admin/reset",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "admin",
+                "reset"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "A อุ่นเครื่อง",
+      "item": [
+        {
+          "name": "A1 GET /health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/health",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "A2 GET Patient pt-001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/fhir/Patient/pt-001",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Patient",
+                "pt-001"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "A3 GET Patient ที่ไม่มี (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 404', () => pm.response.to.have.status(404));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/fhir/Patient/pt-999",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Patient",
+                "pt-999"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "B FHIR JSON",
+      "item": [
+        {
+          "name": "B1 POST Patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "description": "แก้ชื่อเป็นของกลุ่มคุณ",
+            "url": {
+              "raw": "{{base}}/fhir/Patient",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Patient"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"Patient\",\n  \"name\": [\n    {\n      \"given\": [\n        \"สมชาย\"\n      ],\n      \"family\": \"ทดสอบ\",\n      \"text\": \"สมชาย ทดสอบ\"\n    }\n  ],\n  \"gender\": \"male\",\n  \"birthDate\": \"2002-05-14\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "B2 POST Observation HbA1c",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/fhir/Observation",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Observation"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"Observation\",\n  \"status\": \"final\",\n  \"code\": {\n    \"coding\": [\n      {\n        \"system\": \"http://loinc.org\",\n        \"code\": \"4548-4\",\n        \"display\": \"Hemoglobin A1c\"\n      }\n    ]\n  },\n  \"subject\": {\n    \"reference\": \"Patient/{{patientId}}\"\n  },\n  \"effectiveDateTime\": \"2026-12-01\",\n  \"valueQuantity\": {\n    \"value\": 7.4,\n    \"unit\": \"%\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "B3 POST Observation ไม่มี code (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 422', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/fhir/Observation",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Observation"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"Observation\",\n  \"status\": \"final\",\n  \"subject\": {\n    \"reference\": \"Patient/{{patientId}}\"\n  },\n  \"effectiveDateTime\": \"2026-12-01\",\n  \"valueQuantity\": {\n    \"value\": 7.4,\n    \"unit\": \"%\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "B4 POST Content-Type ผิด (415)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 415', () => pm.response.to.have.status(415));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/fhir/Patient",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Patient"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"Patient\",\n  \"name\": [\n    {\n      \"family\": \"ทดสอบ\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "B5 GET ค้น Observation ของผู้ป่วย",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/fhir/Observation?patient={{patientId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Observation"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "{{patientId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "D เชื่อมโยง รพ.ศูนย์ → รพ.ชุมชน",
+      "item": [
+        {
+          "name": "D0 รพ.ศูนย์ บันทึกผลผ่าน gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Org",
+                "value": "Org1MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-A-01"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"thaiId\": \"{{thaiId}}\",\n  \"hospcode\": \"99001\",\n  \"resource\": {\n    \"resourceType\": \"Observation\",\n    \"status\": \"final\",\n    \"code\": {\n      \"coding\": [\n        {\n          \"system\": \"http://loinc.org\",\n          \"code\": \"4548-4\",\n          \"display\": \"Hemoglobin A1c\"\n        }\n      ]\n    },\n    \"valueQuantity\": {\n      \"value\": 7.2,\n      \"unit\": \"%\"\n    },\n    \"effectiveDateTime\": \"2026-12-01\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "D1 รพ.ชุมชน ขอดู ไม่มี consent (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 403', () => pm.response.to.have.status(403));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org",
+                "value": "Org2MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-B-77"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=REFERRAL",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}"
+              ],
+              "query": [
+                {
+                  "key": "patientRef",
+                  "value": "{{patientRef}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Observation"
+                },
+                {
+                  "key": "purpose",
+                  "value": "REFERRAL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "D2 ผู้ป่วยให้ consent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Org",
+                "value": "Org1MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "PATIENT-APP"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/consents",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "consents"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"thaiId\": \"{{thaiId}}\",\n  \"granteeMSP\": \"Org2MSP\",\n  \"purpose\": \"REFERRAL\",\n  \"scope\": [\n    \"Observation\"\n  ],\n  \"expiresAt\": \"2030-12-31T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "D3 ขอดูอีกครั้ง (200, verified true)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org",
+                "value": "Org2MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-B-77"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=REFERRAL",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}"
+              ],
+              "query": [
+                {
+                  "key": "patientRef",
+                  "value": "{{patientRef}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Observation"
+                },
+                {
+                  "key": "purpose",
+                  "value": "REFERRAL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "D4 audit log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}/audit",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}",
+                "audit"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "D5 break-glass ไม่มีเหตุผล (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 400', () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org",
+                "value": "Org3MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-ER-12"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=TREATMENT&breakGlass=true&reason=ด่วน",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}"
+              ],
+              "query": [
+                {
+                  "key": "patientRef",
+                  "value": "{{patientRef}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Observation"
+                },
+                {
+                  "key": "purpose",
+                  "value": "TREATMENT"
+                },
+                {
+                  "key": "breakGlass",
+                  "value": "true"
+                },
+                {
+                  "key": "reason",
+                  "value": "ด่วน"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "D6 break-glass มีเหตุผล (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org",
+                "value": "Org2MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-ER-12"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=TREATMENT&breakGlass=true&reason=ผู้ป่วยหมดสติ ต้องทราบประวัติยา",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}"
+              ],
+              "query": [
+                {
+                  "key": "patientRef",
+                  "value": "{{patientRef}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Observation"
+                },
+                {
+                  "key": "purpose",
+                  "value": "TREATMENT"
+                },
+                {
+                  "key": "breakGlass",
+                  "value": "true"
+                },
+                {
+                  "key": "reason",
+                  "value": "ผู้ป่วยหมดสติ ต้องทราบประวัติยา"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "D7 ถอน consent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/consents/{{patientRef}}/{{consentId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "consents",
+                "{{patientRef}}",
+                "{{consentId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "D8 ขอดูหลังถอน (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 403', () => pm.response.to.have.status(403));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org",
+                "value": "Org2MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-B-77"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=REFERRAL",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}"
+              ],
+              "query": [
+                {
+                  "key": "patientRef",
+                  "value": "{{patientRef}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Observation"
+                },
+                {
+                  "key": "purpose",
+                  "value": "REFERRAL"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "E แอบแก้ DB และ anchor",
+      "item": [
+        {
+          "name": "E1 PUT แก้ Observation ตรงๆ (ข้ามเกตเวย์)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "description": "ต้องคงโครงสร้างเดิมของเอกสาร (ดู GET /fhir/Observation/{{recordId}} ก่อน) แล้วแก้เฉพาะค่า",
+            "url": {
+              "raw": "{{base}}/fhir/Observation/{{recordId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "fhir",
+                "Observation",
+                "{{recordId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"Observation\",\n  \"id\": \"{{recordId}}\",\n  \"status\": \"final\",\n  \"code\": {\n    \"coding\": [\n      {\n        \"system\": \"http://loinc.org\",\n        \"code\": \"4548-4\",\n        \"display\": \"Hemoglobin A1c\"\n      }\n    ]\n  },\n  \"subject\": {\n    \"identifier\": {\n      \"system\": \"urn:thai-health-chain:patientRef\",\n      \"value\": \"{{patientRef}}\"\n    }\n  },\n  \"valueQuantity\": {\n    \"value\": 5.9,\n    \"unit\": \"%\"\n  },\n  \"effectiveDateTime\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "E2 เปิดผ่านเกตเวย์ (409 verified false)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 409', () => pm.response.to.have.status(409));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org",
+                "value": "Org1MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-A-01"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=REFERRAL",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "records",
+                "{{recordId}}"
+              ],
+              "query": [
+                {
+                  "key": "patientRef",
+                  "value": "{{patientRef}}"
+                },
+                {
+                  "key": "type",
+                  "value": "Observation"
+                },
+                {
+                  "key": "purpose",
+                  "value": "REFERRAL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "E3 ตรวจเชน (valid true แต่ข้อมูลถูกแก้ไปแล้ว)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/chain/verify",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "chain",
+                "verify"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "E4 anchor Merkle root 43 แฟ้ม",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status ต้องเป็น 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json ? (()=>{try{return pm.response.json()}catch(e){return {}}})() : {};",
+                  "if (j.recordId) pm.collectionVariables.set('recordId', j.recordId);",
+                  "if (j.patientRef) pm.collectionVariables.set('patientRef', j.patientRef);",
+                  "if (j.consentId) pm.collectionVariables.set('consentId', j.consentId);",
+                  "if (j.resourceType === 'Patient' && pm.response.code < 300) pm.collectionVariables.set('patientId', j.id);",
+                  "if (j.resourceType === 'Observation' && pm.response.code < 300) pm.collectionVariables.set('obsId', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Org",
+                "value": "Org1MSP"
+              },
+              {
+                "key": "X-Actor",
+                "value": "DR-A-01"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{base}}/batch43",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "batch43"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hospcode\": \"10670\",\n  \"period\": \"2026-10\",\n  \"merkleRoot\": \"2f86e6b08bfb6d24b0263486865a2755bf37233c8de1375972d45c5eeb5ac3ed\",\n  \"fileCount\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

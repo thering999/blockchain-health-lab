@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แล็บ API และบล็อกเชน</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE งานแล็บ ใช้จริงในห้องเรียน เรียบ ชัด อ่านจากหลังห้องได้
+   IDEA หน้าต่างแบบ Postman จริง: ผู้เรียนกดส่งคำขอ เห็นตอบกลับ และเห็นเชนเติบโตข้างล่าง
+   PICTURE ตัวส่ง request/response ขนาดใหญ่ + แถบเวลา 2 ชั่วโมงที่ชี้ว่าตอนนี้ทำช่วงไหน
+   COLOUR ขาว หมึก #10131a น้ำเงินปรัสเซีย #0b4f8a เป็นหลัก แดงคาร์มีน #c1121f เฉพาะข้อผิดพลาดและการแก้ข้อมูล; กลางคืน #0f1217
+   TYPE IBM Plex Sans Thai + IBM Plex Mono ใช้กับ JSON และ hash
+   LAYOUT แถบเวลาเต็มกว้าง; ซ้ายใบสั่งงานช่วงนั้น ขวาตัวส่งคำขอ; ล่างแท็บ เชน / ที่เก็บ FHIR / consent / hash / ใบงาน */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ecf2);--mut:light-dark(#566070,#9aa5b5);--line:light-dark(#d5dae2,#2a313c);--panel:light-dark(#f4f6f9,#171c24);--blue:light-dark(#0b4f8a,#6fb0ee);--blue-s:light-dark(#e1edf8,#142a40);--red:light-dark(#c1121f,#ff7a82);--red-s:light-dark(#fbe3e5,#3a1a1e);--amb:light-dark(#8a5a00,#e6b450);--amb-s:light-dark(#fbf0d4,#33290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(14px,2.2vw,28px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 6px;line-height:1.3}
+h3{font-size:16px;margin:0}
+p{margin:0}.mut{color:var(--mut)}.mono,pre,textarea,input,select{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.mono{font-size:13px;overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:500}
+button:hover{border-color:var(--blue)}button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.warn{border-color:var(--red);color:var(--red)}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+textarea,input,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.45}
+textarea{resize:vertical}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clock{font:600 30px/1 "IBM Plex Mono",monospace;min-width:4.2ch}
+.tl{display:grid;grid-template-columns:10fr 25fr 30fr 30fr 25fr;gap:3px;margin-top:14px}
+.seg{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border-radius:6px;background:var(--panel);border:1px solid var(--line);min-height:62px;position:relative;overflow:hidden}
+.seg b{font-size:14px;line-height:1.25}.seg small{font-size:12px;color:var(--mut);white-space:nowrap}
+.seg.on{background:var(--blue);border-color:var(--blue);color:#fff}.seg.on small{color:#e8f1fb}
+.seg i{position:absolute;left:0;bottom:0;height:4px;background:var(--red);width:0}
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:14px}
+.step{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.step:first-of-type{border-top:0}
+.step .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font:500 12px "IBM Plex Mono",monospace;padding:1px 7px;border-radius:99px;border:1px solid var(--blue);color:var(--blue);white-space:nowrap}
+.tag.m-POST,.tag.m-PUT{border-color:var(--amb);color:var(--amb)}.tag.m-DELETE{border-color:var(--red);color:var(--red)}
+.line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.line select{width:auto;font-weight:600}
+.base{font-size:13px;color:var(--mut);white-space:nowrap}
+.urlrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+.rtabs{display:flex;gap:4px;margin:12px 0 6px}
+.rtabs button{min-height:36px;padding:4px 12px;font-size:14px}.rtabs button[aria-pressed=true]{background:var(--blue-s);border-color:var(--blue);color:var(--blue)}
+.resp{margin-top:12px;border-top:2px solid var(--line);padding-top:10px}
+.pill{display:inline-block;font:600 14px "IBM Plex Mono",monospace;padding:3px 10px;border-radius:6px;background:var(--blue-s);color:var(--blue)}
+.pill.bad{background:var(--red-s);color:var(--red)}
+pre{margin:8px 0 0;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.5;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.k{color:var(--blue)}.s{color:var(--amb)}.n{color:var(--red)}
+.vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:12px}
+.vars span{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chain{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.blk{flex:0 0 250px;border:1.5px solid var(--blue);background:var(--blue-s);border-radius:8px;padding:10px;display:grid;gap:5px;scroll-snap-align:start;align-content:start}
+.blk.bad{border-color:var(--red);background:var(--red-s)}.blk.sus{border-color:var(--amb);background:var(--amb-s)}
+.blk textarea{min-height:90px;font-size:11.5px}
+.blk .mono{font-size:11.5px}.hh{color:var(--amb)}.bad .hh.me{color:var(--red)}
+.verdict{padding:8px 12px;border-radius:6px;font-weight:600;background:var(--blue-s);color:var(--blue);margin-bottom:10px}.verdict.bad{background:var(--red-s);color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--bg);margin-bottom:6px}summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hx b{color:var(--red);background:var(--red-s)}
+.q{display:grid;gap:4px;margin-bottom:12px}.q label{font-weight:500}.q textarea{min-height:48px}
+.toast{position:fixed;right:16px;bottom:16px;max-width:min(420px,calc(100vw - 32px));background:var(--red);color:#fff;padding:12px 14px;border-radius:8px;font-size:14px;z-index:9;display:none}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.tl{grid-template-columns:repeat(5,minmax(0,1fr))}.seg small{display:none}.seg{min-height:50px}.seg b{font-size:12px}.cols{grid-template-columns:minmax(0,1fr)}.base{display:none}}
+@media print{.noprint,.top button,.tl,.main,.tabs{display:none!important}.pane{display:none}.pane.p-ws{display:block!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="band"><div class="wrap">
+<div class="top"><div><h1>แล็บเชื่อมโยงข้อมูลสุขภาพด้วย API และบล็อกเชน</h1>
+<p class="mut">เทคโนโลยีดิจิทัลทางการแพทย์และสาธารณสุข 3 · ครั้งที่ 3 · ภาคปฏิบัติ 14.30-16.30 · ข้อมูลทั้งหมดเป็นข้อมูลสมมติ ไม่ต้องเขียนโค้ด</p></div>
+<div class="timer"><span class="clock" id="clock" role="timer">0:00</span><button id="tgo" class="go">เริ่มจับเวลา</button><button id="tzero">รีเซ็ตเวลา</button></div></div>
+<div class="tl" id="tl"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap main">
+<section class="card" aria-label="ใบสั่งงาน"><div id="guide"></div></section>
+<section class="card" aria-label="ตัวส่งคำขอ">
+<div class="line"><select id="m" aria-label="method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select><span class="base">http://localhost:3000</span><button id="send" class="go">Send</button></div>
+<div class="urlrow"><span class="mut" style="font-size:13px">URL</span><input id="u" aria-label="URL" spellcheck="false" autocomplete="off"></div>
+<div class="rtabs"><button data-t="h" aria-pressed="true">Headers</button><button data-t="b" aria-pressed="false">Body (JSON)</button></div>
+<textarea id="hd" rows="4" spellcheck="false" aria-label="headers"></textarea><textarea id="bd" rows="10" spellcheck="false" aria-label="body" hidden></textarea>
+<div class="vars" id="vars" aria-label="ตัวแปรที่จำไว้ให้อัตโนมัติ"></div>
+<div class="resp" id="resp"><p class="mut">กด Send เพื่อดูคำตอบ (Ctrl+Enter ก็ได้)</p></div>
+</section></div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<div class="tabs" id="tabs"></div>
+<div id="panes"></div>
+<p class="mut" style="margin-top:20px;font-size:13px">ข้อมูลผู้ป่วยทั้งหมดสมมติ (เลขบัตรขึ้นต้น 099) · ระบบนี้จำลอง gateway, FHIR server และ ledger ในเบราว์เซอร์ตามโค้ดในหนังสือ ไม่มีเครือข่ายบล็อกเชนจริง ไม่ส่งข้อมูลออกนอกเครื่อง</p>
+</div></div>
+<div class="toast" id="toast" role="alert"></div>
+
+<script>/* Thai Health Chain — แกนจำลอง API gateway + FHIR store + ledger (ข้อมูลสมมติทั้งหมด)
+   ใช้ร่วมกันทั้งในเบราว์เซอร์ (index.html) และ server.js; พอร์ตจาก gateway/ และ ehr-chaincode/ ในชุดโค้ดหนังสือ */
+(function (root) {
+'use strict';
+const enc = new TextEncoder();
+const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+// ---- SHA-256 สำรอง (กรณีเบราว์เซอร์ไม่มี crypto.subtle เช่น เปิดผ่าน http ที่ไม่ใช่ localhost)
+const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256bytes(m) {
+  const l = m.length, n = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(n);
+  b.set(m); b[l] = 0x80;
+  const dv = new DataView(b.buffer); dv.setUint32(n - 4, (l * 8) >>> 0); dv.setUint32(n - 8, Math.floor((l * 8) / 4294967296));
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64), r = (x, s) => (x >>> s) | (x << (32 - s));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const a = r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3), c = r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10); w[i] = (w[i-16]+a+w[i-7]+c) >>> 0; }
+    let [a,bb,c,d,e,f,g,hh] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (hh + (r(e,6)^r(e,11)^r(e,25)) + ((e&f)^(~e&g)) + K[i] + w[i]) >>> 0;
+      const t2 = ((r(a,2)^r(a,13)^r(a,22)) + ((a&bb)^(a&c)^(bb&c))) >>> 0;
+      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0;
+    }
+    h = [a,bb,c,d,e,f,g,hh].map((v, i) => (h[i] + v) >>> 0);
+  }
+  const out = new Uint8Array(32), ov = new DataView(out.buffer); h.forEach((v, i) => ov.setUint32(i * 4, v)); return out;
+}
+const hasSubtle = () => !!(globalThis.crypto && globalThis.crypto.subtle);
+async function sha256(s) {
+  if (hasSubtle()) return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
+  return hex(sha256bytes(enc.encode(s)));
+}
+async function hmac(key, msg) {
+  if (hasSubtle()) {
+    const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return hex(new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg))));
+  }
+  let k = enc.encode(key); const ip = new Uint8Array(64).fill(0x36), op = new Uint8Array(64).fill(0x5c);
+  k.forEach((v, i) => { ip[i] ^= v; op[i] ^= v; });
+  const cat = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+  return hex(sha256bytes(cat(op, sha256bytes(cat(ip, enc.encode(msg))))));
+}
+
+// ---- ฟังก์ชันด้านความปลอดภัย (เหมือน gateway/src/crypto.js)
+function isValidThaiId(id) {
+  if (typeof id !== 'string' || !/^\d{13}$/.test(id)) return false;
+  let s = 0; for (let i = 0; i < 12; i++) s += Number(id[i]) * (13 - i);
+  return (11 - (s % 11)) % 10 === Number(id[12]);
+}
+const PEPPER = 'demo-pepper-for-classroom-only-change-me-0001';
+const fail = (message, status) => Object.assign(new Error(message), { status });
+async function patientRef(thaiId) {
+  if (!isValidThaiId(thaiId)) throw fail('เลขบัตรประชาชนไม่ถูกต้อง', 400);
+  return 'P-' + (await hmac(PEPPER, thaiId));
+}
+function canonicalize(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(canonicalize).join(',') + ']';
+  return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonicalize(v[k])).join(',') + '}';
+}
+async function fhirHash(res) { const { meta, ...rest } = res; return sha256(canonicalize(rest)); }
+
+const PURPOSES = ['TREATMENT', 'REFERRAL', 'CLAIM', 'RESEARCH'];
+const THAI_ID_LIKE = /(?<![0-9A-Za-z])\d{13}(?![0-9A-Za-z])/;
+const HEX64 = /^[a-f0-9]{64}$/;
+const GW_TYPES = ['Observation','Condition','MedicationRequest','DiagnosticReport','Immunization','AllergyIntolerance','Encounter','Procedure','DocumentReference'];
+const FHIR_TYPES = ['Patient', ...GW_TYPES];
+const rand8 = () => Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+const outcome = (code, diag) => ({ resourceType: 'OperationOutcome', issue: (Array.isArray(diag) ? diag : [diag]).map((d) => ({ severity: 'error', code, diagnostics: d })) });
+
+function seed() {
+  const m = (v) => ({ versionId: String(v), lastUpdated: '2026-10-01T09:00:00+07:00' });
+  const pts = [
+    ['pt-001', 'สายใจ', 'ฝึกหัด', 'female', '1956-10-15', '99001', 7],
+    ['pt-002', 'ปิยะ', 'สมมติ', 'male', '1966-10-21', '99001', 8.5],
+    ['pt-003', 'กาญจนา', 'ทดลอง', 'female', '1950-06-18', '99001', 10],
+  ];
+  const out = [];
+  pts.forEach(([id, g, f, sex, bd, org, a1c], i) => {
+    out.push({ resourceType: 'Patient', id, meta: m(1), name: [{ given: [g], family: f, text: g + ' ' + f }], gender: sex, birthDate: bd, managingOrganization: { reference: 'Organization/org-' + org } });
+    out.push({ resourceType: 'Observation', id: 'obs-00' + (i + 1), meta: m(1), status: 'final', category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'laboratory' }] }], code: { coding: [{ system: 'http://loinc.org', code: '4548-4', display: 'Hemoglobin A1c' }], text: 'HbA1c' }, subject: { reference: 'Patient/' + id }, effectiveDateTime: '2026-10-01', valueQuantity: { value: a1c, unit: '%', system: 'http://unitsofmeasure.org', code: '%' } });
+  });
+  return out;
+}
+
+function createEngine() {
+  let S;
+  const reset = async () => {
+    S = { fhir: new Map(), n: { Patient: 3, Observation: 3 }, chain: [], records: new Map(), consents: new Map(), logs: [], batches: new Map(), events: [], replicaTip: null };
+    seed().forEach((r) => S.fhir.set(r.resourceType + '/' + r.id, r));
+    await appendBlock('Org1MSP', 'Genesis', ['thai-health-chain demo']);
+  };
+  const blockBody = (b) => canonicalize({ index: b.index, time: b.time, msp: b.msp, fn: b.fn, args: b.args, prevHash: b.prevHash });
+  async function appendBlock(msp, fn, args) {
+    const prev = S.chain[S.chain.length - 1];
+    const b = { index: S.chain.length, time: new Date().toISOString(), msp, fn, args, prevHash: prev ? prev.hash : '0'.repeat(64) };
+    b.hash = await sha256(blockBody(b));
+    S.chain.push(b); S.replicaTip = b.hash; return b;
+  }
+  async function verifyChain() {
+    const rows = []; let broken = -1, prevComputed = null;
+    for (const b of S.chain) {
+      const computed = await sha256(blockBody(b));
+      const selfOk = computed === b.hash;
+      const linkOk = b.index === 0 || b.prevHash === prevComputed;
+      if (broken < 0 && (!selfOk || !linkOk)) broken = b.index;
+      rows.push({ index: b.index, selfOk, linkOk, computed });
+      prevComputed = computed;
+    }
+    const tip = S.chain[S.chain.length - 1].hash;
+    return { valid: broken < 0, brokenAt: broken, rows, tip, replicaTip: S.replicaTip, matchesReplica: tip === S.replicaTip && broken < 0 };
+  }
+  async function rewriteChain() {
+    let prev = '0'.repeat(64);
+    for (const b of S.chain) { b.prevHash = prev; b.hash = await sha256(blockBody(b)); prev = b.hash; }
+  }
+  const noPII = (...vs) => vs.forEach((v) => { if (THAI_ID_LIKE.test(String(v))) throw fail('พบตัวเลข 13 หลัก ห้ามส่งเลขบัตรประชาชนขึ้นเชน ให้ใช้ patientRef แทน', 400); });
+  const purpose = (p) => { if (!PURPOSES.includes(p)) throw fail('purpose ต้องเป็นหนึ่งใน ' + PURPOSES.join(', '), 400); return p; };
+
+  // ---- ธุรกรรมแบบ chaincode: โยน error = ไม่เขียนอะไร
+  async function submit(msp, fn, a) {
+    const now = new Date().toISOString();
+    if (fn === 'RegisterRecord') {
+      const [recordId, ref, hospcode, rtype, docHash] = a; noPII(recordId, ref);
+      if (!/^\d{5}$/.test(hospcode)) throw fail('hospcode ต้องเป็นรหัสสถานพยาบาล 5 หลัก', 400);
+      if (!HEX64.test(docHash)) throw fail('docHash ต้องเป็น SHA-256 แบบ hex 64 ตัว', 400);
+      if (S.records.has(recordId)) throw fail('มีเอกสาร ' + recordId + ' อยู่แล้ว', 400);
+      S.records.set(recordId, { recordId, patientRef: ref, hospcode, resourceType: rtype, docHash, createdBy: msp, createdAt: now });
+    } else if (fn === 'GrantConsent') {
+      const [consentId, ref, grantee, p, scopeJson, exp] = a; noPII(consentId, ref); purpose(p);
+      const scope = JSON.parse(scopeJson);
+      if (!Array.isArray(scope) || !scope.length) throw fail('scope ต้องเป็น JSON array ของชนิด FHIR resource', 400);
+      if (Number.isNaN(Date.parse(exp))) throw fail('expiresAt ต้องเป็นวันที่ ISO 8601', 400);
+      if (new Date(exp).toISOString() <= now) throw fail('expiresAt ต้องอยู่ในอนาคต', 400);
+      if (S.consents.has(consentId)) throw fail('มี consent ' + consentId + ' อยู่แล้ว', 403);
+      S.consents.set(consentId, { consentId, patientRef: ref, granteeMSP: grantee, purpose: p, scope, expiresAt: new Date(exp).toISOString(), status: 'ACTIVE', grantedAt: now });
+    } else if (fn === 'RevokeConsent') {
+      const [ref, cid] = a; const c = S.consents.get(cid);
+      if (!c || c.patientRef !== ref) throw fail('ไม่พบ consent', 404);
+      c.status = 'REVOKED';
+    } else if (fn === 'AuthorizeAccess') {
+      const [ref, rid, actor, p, bg, reason] = a; noPII(actor); purpose(p);
+      const rec = S.records.get(rid);
+      if (!rec || rec.patientRef !== ref) throw fail('ไม่พบเอกสาร', 404);
+      const isBG = bg === 'true'; let used = msp === rec.createdBy ? 'OWNER' : 'NONE';
+      if (isBG && (!reason || reason.trim().length < 10)) throw fail('การเข้าถึงฉุกเฉินต้องระบุเหตุผลอย่างน้อย 10 ตัวอักษร', 400);
+      if (used === 'NONE' && !isBG) {
+        const ok = [...S.consents.values()].find((c) => c.patientRef === ref && c.status === 'ACTIVE' && c.granteeMSP === msp && c.purpose === p && c.expiresAt > now && c.scope.includes(rec.resourceType));
+        if (!ok) throw fail('ไม่มี consent ที่ใช้ได้สำหรับการเข้าถึงนี้', 403);
+        used = ok.consentId;
+      }
+      if (isBG && used === 'NONE') used = 'BREAK_GLASS';
+      S.logs.push({ recordId: rid, actorId: actor, actorMSP: msp, purpose: p, consentId: used, breakGlass: isBG, reason: reason || '', txTimestamp: now });
+      if (isBG) S.events.push({ name: 'BreakGlass', time: now, text: 'แจ้งผู้ป่วย: มีการเปิดเวชระเบียนฉุกเฉิน ' + rid + ' โดย ' + msp + ' เหตุผล: ' + reason });
+      await appendBlock(msp, fn, a); return rec.docHash;
+    } else if (fn === 'AnchorBatch') {
+      const [h, per, root, cnt] = a;
+      if (!/^\d{5}$/.test(h)) throw fail('hospcode ต้องเป็นรหัสสถานพยาบาล 5 หลัก', 400);
+      if (!/^\d{4}-\d{2}$/.test(per)) throw fail('period ต้องเป็นรูปแบบ YYYY-MM', 400);
+      if (!HEX64.test(root)) throw fail('merkleRoot ต้องเป็น SHA-256 hex', 400);
+      if (S.batches.has(h + '/' + per)) throw fail('งวดนี้ถูก anchor แล้ว ส่งซ้ำต้องใช้งวดแก้ไข', 400);
+      S.batches.set(h + '/' + per, { hospcode: h, period: per, merkleRoot: root, fileCount: Number(cnt), anchoredBy: msp, anchoredAt: now });
+    } else throw fail('ไม่รู้จักฟังก์ชัน ' + fn, 500);
+    await appendBlock(msp, fn, a);
+  }
+
+  // ---- FHIR store
+  const stamp = (r, ver) => ({ ...r, meta: { versionId: String(ver), lastUpdated: new Date().toISOString() } });
+  function validate(r) {
+    const e = [];
+    if (r.resourceType === 'Patient') {
+      if (!Array.isArray(r.name) || !r.name.length || !(r.name[0].family || r.name[0].text)) e.push('Patient.name ต้องมีอย่างน้อย 1 ชื่อ (family หรือ text)');
+      if (r.gender && !['male', 'female', 'other', 'unknown'].includes(r.gender)) e.push('Patient.gender ต้องเป็น male | female | other | unknown');
+      if (r.birthDate && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(r.birthDate)) e.push('Patient.birthDate ต้องเป็นรูปแบบ YYYY-MM-DD');
+    }
+    if (r.resourceType === 'Observation') {
+      if (!['registered', 'preliminary', 'final', 'amended', 'cancelled'].includes(r.status)) e.push('Observation.status ต้องมี และเป็น registered | preliminary | final | amended | cancelled');
+      if (!r.code || !(r.code.coding || r.code.text)) e.push('Observation.code ต้องมี (ระบุรหัส LOINC ใน code.coding)');
+      if (!r.subject || !(r.subject.reference || r.subject.identifier)) e.push('Observation.subject ต้องมี เช่น {"reference":"Patient/pt-001"}');
+      if (r.subject && r.subject.reference && /^Patient\//.test(r.subject.reference) && !S.fhir.has(r.subject.reference)) e.push('Observation.subject อ้างถึง ' + r.subject.reference + ' ซึ่งไม่มีใน FHIR server');
+    }
+    return e;
+  }
+
+  const hdr = (h = {}) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), v]));
+  const ok = (status, body, headers) => ({ status, body, headers: headers || {} });
+
+  async function route(method, path, q, h, body) {
+    const seg = path.split('/').filter(Boolean); const org = h['x-org'] || 'Org1MSP';
+    const needBody = () => { if (body === undefined || body === null || body === '') throw fail('ต้องมี body (JSON)', 400); };
+    if (method === 'GET' && path === '/health') return ok(200, { ok: true, mode: 'mock (จำลองในเบราว์เซอร์/Node)', time: new Date().toISOString() });
+    if (method === 'POST' && path === '/admin/reset') { await reset(); return ok(200, { reset: true }); }
+    if (seg[0] === 'fhir') {
+      if (method === 'GET' && seg[1] === 'metadata') return ok(200, { resourceType: 'CapabilityStatement', fhirVersion: '4.0.1', status: 'active', format: ['json'], rest: [{ mode: 'server', resource: FHIR_TYPES.map((t) => ({ type: t, interaction: [{ code: 'read' }, { code: 'create' }, { code: 'update' }, { code: 'search-type' }] })) }] });
+      const type = seg[1];
+      if (!FHIR_TYPES.includes(type)) return ok(404, outcome('not-found', 'ไม่รู้จัก resource type "' + type + '" ใน /fhir'));
+      if (method === 'GET' && seg.length === 3) { const r = S.fhir.get(type + '/' + seg[2]); return r ? ok(200, r, { 'content-type': 'application/fhir+json' }) : ok(404, outcome('not-found', type + '/' + seg[2] + ' ไม่มีใน FHIR server')); }
+      if (method === 'GET' && seg.length === 2) {
+        let list = [...S.fhir.values()].filter((r) => r.resourceType === type);
+        if (q.patient) list = list.filter((r) => r.subject && r.subject.reference === 'Patient/' + q.patient);
+        if (q.code) list = list.filter((r) => r.code && JSON.stringify(r.code).includes(q.code));
+        if (q.name) list = list.filter((r) => JSON.stringify(r.name || '').includes(q.name));
+        return ok(200, { resourceType: 'Bundle', type: 'searchset', total: list.length, entry: list.map((r) => ({ fullUrl: '/fhir/' + type + '/' + r.id, resource: r })) });
+      }
+      if (method === 'POST' && seg.length === 2) {
+        needBody(); if (body.resourceType !== type) return ok(400, outcome('invalid', 'resourceType ใน body ("' + body.resourceType + '") ไม่ตรงกับ URL ("' + type + '")'));
+        const errs = validate(body); if (errs.length) return ok(422, outcome('required', errs));
+        const id = type.toLowerCase().slice(0, 3) + '-' + String(++S.n[type] || (S.n[type] = 1)).padStart(3, '0');
+        const r = stamp({ ...body, id }, 1); S.fhir.set(type + '/' + id, r);
+        return ok(201, r, { location: '/fhir/' + type + '/' + id + '/_history/1', 'content-type': 'application/fhir+json' });
+      }
+      if (method === 'PUT' && seg.length === 3) {
+        needBody(); if (body.resourceType !== type) return ok(400, outcome('invalid', 'resourceType ใน body ไม่ตรงกับ URL'));
+        if (body.id !== seg[2]) return ok(400, outcome('invalid', 'body.id ต้องตรงกับ id ใน URL (' + seg[2] + ')'));
+        const errs = validate(body); if (errs.length) return ok(422, outcome('required', errs));
+        const old = S.fhir.get(type + '/' + seg[2]); const r = stamp(body, old ? Number(old.meta.versionId) + 1 : 1); S.fhir.set(type + '/' + seg[2], r);
+        return ok(old ? 200 : 201, r);
+      }
+      return ok(405, outcome('not-supported', method + ' ' + path + ' ไม่รองรับ'));
+    }
+    // ---- gateway เชื่อม FHIR กับบล็อกเชน
+    if (method === 'POST' && path === '/records') {
+      needBody(); const { thaiId, hospcode, resource } = body;
+      if (!resource || !GW_TYPES.includes(resource.resourceType)) throw fail('resourceType ต้องเป็นหนึ่งใน ' + GW_TYPES.join(', '), 400);
+      const ref = await patientRef(thaiId);
+      const id = resource.id || resource.resourceType.slice(0, 3).toUpperCase() + '-' + rand8();
+      const doc = { ...resource, id, subject: { identifier: { system: 'urn:thai-health-chain:patientRef', value: ref } } };
+      const stored = stamp(doc, 1); const docHash = await fhirHash(stored);
+      await submit(org, 'RegisterRecord', [id, ref, hospcode, doc.resourceType, docHash]); S.fhir.set(doc.resourceType + '/' + id, stored);
+      return ok(201, { recordId: id, patientRef: ref, docHash });
+    }
+    if (method === 'POST' && path === '/consents') {
+      needBody(); const { thaiId, granteeMSP, purpose: p, scope, expiresAt } = body; const ref = await patientRef(thaiId);
+      const consentId = body.consentId || 'C-' + rand8();
+      await submit(org, 'GrantConsent', [consentId, ref, granteeMSP, p, JSON.stringify(scope || []), expiresAt]);
+      return ok(201, { consentId, patientRef: ref });
+    }
+    if (method === 'DELETE' && seg[0] === 'consents' && seg.length === 3) { await submit(org, 'RevokeConsent', [seg[1], seg[2]]); return ok(200, { revoked: seg[2] }); }
+    if (method === 'GET' && seg[0] === 'patients' && seg[2] === 'consents') return ok(200, [...S.consents.values()].filter((c) => c.patientRef === seg[1]));
+    if (method === 'GET' && seg[0] === 'patients' && seg[2] === 'records') return ok(200, [...S.records.values()].filter((r) => r.patientRef === seg[1]));
+    if (method === 'GET' && seg[0] === 'records' && seg[2] === 'audit') return ok(200, S.logs.filter((l) => l.recordId === seg[1]));
+    if (method === 'GET' && seg[0] === 'records' && seg.length === 2) {
+      const { patientRef: ref, type, purpose: p = 'TREATMENT', breakGlass = 'false', reason = '' } = q;
+      if (!ref || !type) throw fail('ต้องระบุ query patientRef และ type', 400);
+      const chainHash = await submit(org, 'AuthorizeAccess', [ref, seg[1], h['x-actor'] || 'unknown', p, breakGlass, reason]);
+      const res = S.fhir.get(type + '/' + seg[1]); if (!res) throw fail('ไม่พบเอกสารใน FHIR server', 404);
+      const actualHash = await fhirHash(res); const verified = actualHash === chainHash;
+      return ok(verified ? 200 : 409, { verified, chainHash, actualHash, resource: verified ? res : undefined, warning: verified ? undefined : 'เอกสารใน FHIR server ไม่ตรงกับ hash บนเชน อาจถูกแก้ไขนอกระบบ' });
+    }
+    if (method === 'POST' && path === '/batch43') { needBody(); const b = body; await submit(org, 'AnchorBatch', [b.hospcode, b.period, b.merkleRoot, b.fileCount]); return ok(201, { hospcode: b.hospcode, period: b.period, merkleRoot: b.merkleRoot }); }
+    if (method === 'GET' && seg[0] === 'batch43' && seg.length === 3) { const b = S.batches.get(seg[1] + '/' + seg[2]); if (!b) throw fail('ไม่พบงวดนี้', 404); return ok(200, b); }
+    if (method === 'GET' && path === '/chain') return ok(200, S.chain);
+    if (method === 'GET' && path === '/chain/verify') { const v = await verifyChain(); return ok(200, { valid: v.valid, brokenAt: v.brokenAt, blocks: S.chain.length, tip: v.tip, replicaTip: v.replicaTip, matchesReplica: v.matchesReplica }); }
+    return ok(404, { error: 'ไม่พบ endpoint ' + method + ' ' + path });
+  }
+
+  async function request({ method = 'GET', url, headers = {}, body }) {
+    const t0 = Date.now(); const h = hdr(headers);
+    try {
+      const u = new URL(url, 'http://localhost:3000'); const q = Object.fromEntries(u.searchParams);
+      const m = method.toUpperCase(); let parsed = body;
+      if (['POST', 'PUT', 'PATCH'].includes(m) && typeof body === 'string' && body.trim() !== '') {
+        if (!/json/i.test(h['content-type'] || '')) return { ...ok(415, outcome('not-supported', 'Content-Type ต้องเป็น application/json หรือ application/fhir+json (ได้รับ: "' + (h['content-type'] || 'ไม่มี') + '")')), ms: Date.now() - t0 };
+        try { parsed = JSON.parse(body); } catch (e) { return { ...ok(400, { error: 'JSON ไม่ถูกต้อง: ' + e.message }), ms: Date.now() - t0 }; }
+      } else if (typeof body === 'string') parsed = body.trim() === '' ? undefined : parsed;
+      const r = await route(m, u.pathname.replace(/\/+$/, '') || '/', q, h, parsed);
+      return { ...r, body: r.body === undefined ? undefined : JSON.parse(JSON.stringify(r.body)), ms: Date.now() - t0 };
+    } catch (e) {
+      const msg = String(e.message || e); let status = e.status || 500;
+      if (/consent|สิทธิ์|เจ้าของ/.test(msg)) status = 403; else if (/ไม่พบ/.test(msg)) status = 404;
+      else if (/ต้อง|ไม่ถูกต้อง|ห้าม|มี .* อยู่แล้ว|anchor แล้ว/.test(msg)) status = e.status && e.status !== 500 ? e.status : 400;
+      return { status, body: { error: msg }, headers: {}, ms: Date.now() - t0 };
+    }
+  }
+  return { request, reset, verifyChain, rewriteChain, get state() { return S; }, sha256, canonicalize, blockBody };
+}
+const api = { createEngine, sha256, hmac, canonicalize, fhirHash, isValidThaiId };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ThaiChain = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>{
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const E=ThaiChain.createEngine();
+const HF='Content-Type: application/fhir+json', G1='Content-Type: application/json\nX-Org: Org1MSP\nX-Actor: DR-A-01', G2='X-Org: Org2MSP\nX-Actor: DR-B-77';
+const OBS=(v)=>JSON.stringify({resourceType:'Observation',status:'final',code:{coding:[{system:'http://loinc.org',code:'4548-4',display:'Hemoglobin A1c'}]},subject:{reference:'Patient/{{patientId}}'},effectiveDateTime:'2026-12-01',valueQuantity:{value:v,unit:'%'}},null,2);
+const RQ='patientRef={{patientRef}}&type=Observation&purpose=REFERRAL';
+const R={
+ a1:{n:'A1',t:'ตรวจว่า server ทำงาน',ask:'อ่านผลแล้วหา status code และ key ใน JSON',m:'GET',u:'/health',h:'',e:200},
+ a2:{n:'A2',t:'อ่านข้อมูลผู้ป่วย (FHIR Patient)',ask:'หา resourceType, name, birthDate ใน JSON',m:'GET',u:'/fhir/Patient/pt-001',h:'',e:200},
+ a3:{n:'A3',t:'ขอข้อมูลที่ไม่มี',ask:'status เปลี่ยนเป็นอะไร และ server อธิบายว่าอย่างไร',m:'GET',u:'/fhir/Patient/pt-999',h:'',e:404},
+ b1:{n:'B1',t:'สร้างผู้ป่วยใหม่ (POST)',ask:'แก้ชื่อเป็นชื่อสมมติของกลุ่มคุณ แล้วดู id ที่ server ตั้งให้ และ header Location',m:'POST',u:'/fhir/Patient',h:HF,b:JSON.stringify({resourceType:'Patient',name:[{given:['สมชาย'],family:'ทดสอบ',text:'สมชาย ทดสอบ'}],gender:'male',birthDate:'2002-05-14'},null,2),e:201},
+ b2:{n:'B2',t:'ส่งผลแล็บ HbA1c ของผู้ป่วยนั้น',ask:'ใช้ {{patientId}} จาก B1 อัตโนมัติ ลองเปลี่ยนค่า value แล้วส่ง',m:'POST',u:'/fhir/Observation',h:HF,b:OBS(7.4),e:201},
+ b3:{n:'B3',t:'ส่งโดยลืมใส่ code',ask:'body นี้ไม่มี key "code" ส่งแล้วอ่านข้อความ error จากนั้นลองเพิ่ม code กลับเข้าไปแล้วส่งอีกครั้ง',m:'POST',u:'/fhir/Observation',h:HF,b:OBS(7.4).replace(/"code": \{[\s\S]*?\n  \},\n/,''),e:422},
+ b4:{n:'B4',t:'ส่งโดยบอกผิดชนิดข้อมูล',ask:'แก้ Content-Type เป็น text/plain แล้วส่ง',m:'POST',u:'/fhir/Patient',h:'Content-Type: text/plain',b:JSON.stringify({resourceType:'Patient',name:[{family:'ทดสอบ'}]}),e:415},
+ b5:{n:'B5',t:'ค้นผลแล็บของผู้ป่วย (search)',ask:'ผลลัพธ์เป็น Bundle มีกี่รายการ',m:'GET',u:'/fhir/Observation?patient={{patientId}}',h:'',e:200},
+ b6:{n:'B6',t:'แก้ผลแล็บ (PUT) ',ask:'เปิด body ที่ได้จาก B2 ผ่าน GET /fhir/Observation/{{obsId}} ก่อน แล้ว PUT ค่าใหม่ ดู versionId',m:'PUT',u:'/fhir/Observation/{{obsId}}',h:HF,b:()=>cur('Observation','{{obsId}}',d=>{d.valueQuantity.value=6.9}),e:200},
+ c1:{n:'C1',t:'บันทึกผลแล็บผ่าน gateway (เกิดบล็อกใหม่)',ask:'เอกสารเก็บนอกเชน บนเชนเก็บแค่ hash แล้วดูแท็บ "บล็อกเชน" ด้านล่าง',m:'POST',u:'/records',h:G1,b:JSON.stringify({thaiId:'0990000000011',hospcode:'99001',resource:{resourceType:'Observation',status:'final',code:{coding:[{system:'http://loinc.org',code:'4548-4',display:'Hemoglobin A1c'}]},valueQuantity:{value:7.2,unit:'%'},effectiveDateTime:'2026-12-01'}},null,2),e:201},
+ d1:{n:'D1',t:'รพ.ชุมชน ขอดูโดยยังไม่มี consent',ask:'status อะไร และเชนมีบล็อกเพิ่มไหม',m:'GET',u:'/records/{{recordId}}?'+RQ,h:G2,e:403},
+ d2:{n:'D2',t:'ผู้ป่วยให้ consent แก่ รพ.ชุมชน',ask:'ดูบล็อกใหม่และแท็บ Consent',m:'POST',u:'/consents',h:G1,b:JSON.stringify({thaiId:'0990000000011',granteeMSP:'Org2MSP',purpose:'REFERRAL',scope:['Observation'],expiresAt:'2030-12-31T00:00:00Z'},null,2),e:201},
+ d3:{n:'D3',t:'ขอดูอีกครั้ง',ask:'หา verified และเทียบ chainHash กับ actualHash',m:'GET',u:'/records/{{recordId}}?'+RQ,h:G2,e:200},
+ d4:{n:'D4',t:'ดูประวัติการเข้าถึง (audit)',ask:'ใครเปิดเอกสาร เมื่อไร ด้วย consent ไหน',m:'GET',u:'/records/{{recordId}}/audit',h:'',e:200},
+ d5:{n:'D5',t:'ฉุกเฉิน break-glass ไม่ใส่เหตุผล',ask:'เหตุผลสั้นเกินไป ระบบตอบอะไร',m:'GET',u:'/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=TREATMENT&breakGlass=true&reason=ด่วน',h:'X-Org: Org3MSP\nX-Actor: DR-ER-12',e:400},
+ d6:{n:'D6',t:'ฉุกเฉิน break-glass พร้อมเหตุผล',ask:'เปิดได้โดยไม่มี consent แต่มีป้ายแจ้งผู้ป่วย (ดูแท็บ Consent)',m:'GET',u:'/records/{{recordId}}?patientRef={{patientRef}}&type=Observation&purpose=TREATMENT&breakGlass=true&reason=ผู้ป่วยหมดสติ ต้องทราบประวัติยา',h:'X-Org: Org2MSP\nX-Actor: DR-ER-12',e:200},
+ d7:{n:'D7',t:'ผู้ป่วยถอน consent',ask:'ส่ง DELETE แล้วดูสถานะ consent',m:'DELETE',u:'/consents/{{patientRef}}/{{consentId}}',h:'',e:200},
+ d8:{n:'D8',t:'ขอดูหลังถอน consent',ask:'กลับเป็น status อะไร',m:'GET',u:'/records/{{recordId}}?'+RQ,h:G2,e:403},
+ e1:{n:'E1',t:'ผู้ดูแล DB แอบแก้ค่าโดยตรง (ข้ามเกตเวย์)',ask:'PUT เข้า FHIR server ตรงๆ เปลี่ยนผลแล็บเป็น 5.9',m:'PUT',u:'/fhir/Observation/{{recordId}}',h:HF,b:()=>cur('Observation','{{recordId}}',d=>{d.valueQuantity.value=5.9}),e:200},
+ e2:{n:'E2',t:'เปิดเอกสารผ่านเกตเวย์อีกครั้ง',ask:'ระบบจับได้อย่างไร',m:'GET',u:'/records/{{recordId}}?'+RQ,h:'X-Org: Org1MSP\nX-Actor: DR-A-01',e:409},
+ e3:{n:'E3',t:'ตรวจสอบความถูกต้องของเชน',ask:'เชนยัง valid ไหม ทั้งที่ข้อมูลถูกแก้',m:'GET',u:'/chain/verify',h:'',e:200},
+ e4:{n:'E4',t:'ยืนยัน Merkle root ของแฟ้ม 43 แฟ้มรายเดือน',ask:'ส่งแล้วลองกดส่งซ้ำอีกครั้ง',m:'POST',u:'/batch43',h:G1,b:JSON.stringify({hospcode:'10670',period:'2026-10',merkleRoot:'2f86e6b08bfb6d24b0263486865a2755bf37233c8de1375972d45c5eeb5ac3ed',fileCount:4},null,2),e:201}
+};
+async function cur(type,idv,f){const id=sub(idv);const r=await E.request({method:'GET',url:'/fhir/'+type+'/'+id});if(r.status!==200)return '// ยังไม่มีเอกสาร '+id+' ให้ทำขั้นตอนก่อนหน้า (B2 หรือ C1) ก่อน';const d=r.body;f(d);delete d.meta;return JSON.stringify(d,null,2)}
+const ST=[
+ {k:'A',t:'อุ่นเครื่อง',min:10,title:'A · อุ่นเครื่อง: อ่าน request และ response',tx:'API คือ "เคาน์เตอร์สั่งงาน": เราส่งคำขอ (method + URL + header + body) แล้วได้คำตอบ (status + body เป็น JSON) กลับมา',ids:['a1','a2','a3']},
+ {k:'B',t:'FHIR JSON',min:25,title:'B · ส่ง JSON แบบ FHIR: Patient และ Observation',tx:'FHIR กำหนดหน้าตาของ JSON ให้ทุกระบบอ่านตรงกัน ลองส่งถูกและส่งผิดเพื่อดูว่า server ตรวจอะไร',ids:['b1','b2','b3','b4','b5','b6']},
+ {k:'C',t:'บล็อกเชน',min:30,title:'C · บล็อกเชน: hash, block, chain',tx:'ทำใน 3 แท็บด้านล่าง: "Hash lab" (เปลี่ยน 1 ตัวอักษร hash เปลี่ยนทั้งหมด), "บล็อกเชน" (แก้บล็อกแล้วเชนแดง) กด C1 ก่อนเพื่อให้มีบล็อกจริง',ids:['c1'],tasks:['เปิดแท็บ Hash lab: แก้ข้อความ B ทีละตัวอักษร ดูจำนวนบิตที่เปลี่ยน (≈50%)','ติ๊ก "เรียง key (canonical)" ดูว่า hash ของ A กับ B เท่ากันเมื่อไร','เปิดแท็บ "บล็อกเชน": แก้ข้อความในกล่องของบล็อก 1 แล้วกดนอกกล่อง ดูว่าบล็อกใดเป็นสีแดง/เหลือง','กด "ผู้โจมตีคำนวณ hash ใหม่ทั้งเชน" แล้วดูว่ายังจับได้ด้วยอะไร']},
+ {k:'D',t:'เชื่อมโยงข้อมูล',min:30,title:'D · เชื่อมโยง รพ.ศูนย์ → รพ.ชุมชน ด้วย consent',tx:'ผู้ป่วยส่งต่อ รพ.ศูนย์ (Org1) บันทึกผล แล้ว รพ.ชุมชน (Org2) ขอดู ต้องผ่าน consent เสมอ และทุกการเข้าถึงถูกบันทึก',ids:['c1','d1','d2','d3','d4','d5','d6','d7','d8'],play:true},
+ {k:'E',t:'แอบแก้ + Postman',min:25,title:'E · แอบแก้ DB, anchor, และ Postman ของจริง',tx:'บล็อกเชนไม่ได้เก็บเวชระเบียน แต่เก็บ "ลายนิ้วมือ" ของมัน ลองแก้ข้อมูลแล้วดูว่าใครจับได้ จากนั้นทำซ้ำใน Postman',ids:['e1','e2','e3','e4'],tasks:['ทำซ้ำ D1-D8 ใน Postman ด้วย collection ที่อาจารย์แจก (รัน node server.js หรือใช้ลิงก์ของห้อง) โดยใช้ Collection Runner','เติมใบงานข้อ 16-18 ให้ครบ แล้วกด "คัดลอกคำตอบ" ส่งอาจารย์']}
+];
+const V={patientId:'pt-001',obsId:'',recordId:'',patientRef:'',consentId:''};let curId=null,station=0,timerOn=false,secs=0;
+const sub=s=>s.replace(/\{\{(\w+)\}\}/g,(a,k)=>V[k]!==undefined&&V[k]!==''?V[k]:a);
+function renderVars(){$('#vars').innerHTML='<span class="mut">ตัวแปรอัตโนมัติ:</span>'+Object.entries(V).map(([k,v])=>`<span class="mono" title="${esc(v)}">{{${k}}} = ${esc(v?(v.length>20?v.slice(0,18)+'…':v):'(ว่าง)')}</span>`).join('')}
+function renderTL(){$('#tl').innerHTML=ST.map((s,i)=>{const st=ST.slice(0,i).reduce((a,x)=>a+x.min,0);return `<button class="seg ${i===station?'on':''}" data-i="${i}"><b>${s.k} ${s.t}</b><small>${Math.floor(st/60)}:${String(st%60).padStart(2,'0')} · ${s.min} นาที</small><i style="width:${secs?Math.max(0,Math.min(1,(secs/60-st)/s.min))*100:0}%"></i></button>`}).join('');$('#tl').querySelectorAll('.seg').forEach(b=>b.onclick=()=>{station=+b.dataset.i;renderTL();renderGuide()})}
+function renderGuide(){const s=ST[station];$('#guide').innerHTML=`<h2>${esc(s.title)}</h2><p class="mut">${esc(s.tx)}</p>`+(s.play?'<div class="row" style="margin:10px 0"><button id="play" class="go sm">เล่นให้ดูอัตโนมัติ (สำหรับอาจารย์)</button> <button id="rst" class="sm warn">รีเซ็ตระบบทั้งหมด</button></div>':'<div class="row" style="margin:10px 0"><button id="rst" class="sm warn">รีเซ็ตระบบทั้งหมด</button></div>')+
+ s.ids.map(id=>{const r=R[id];return `<div class="step"><div class="row"><span class="tag m-${r.m}">${r.m}</span><b>${r.n} ${esc(r.t)}</b></div><p class="mut" style="font-size:14px">${esc(r.ask)}</p><div><button class="sm" data-load="${id}">โหลดคำขอ ${r.n}</button></div></div>`}).join('')+
+ (s.tasks?'<div class="step"><b>ทำต่อ</b><ol style="margin:4px 0 0;padding-left:20px;display:grid;gap:4px">'+s.tasks.map(t=>`<li>${esc(t)}</li>`).join('')+'</ol></div>':'');
+ $('#guide').querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>load(b.dataset.load));$('#rst').onclick=async()=>{await E.reset();for(const k in V)V[k]=k==='patientId'?'pt-001':'';$('#resp').innerHTML='<p class="mut">รีเซ็ตแล้ว ข้อมูลกลับเป็นค่าเริ่มต้น</p>';renderVars();renderAll()};if($('#play'))$('#play').onclick=play}
+async function load(id){curId=id;const r=R[id];$('#m').value=r.m;$('#u').value=r.u;$('#hd').value=r.h;$('#bd').value=typeof r.b==='function'?await r.b():(r.b||'');tab(r.b?'b':'h');window.scrollTo?.({top:$('#send').getBoundingClientRect().top+scrollY-120,behavior:'smooth'})}
+function tab(t){document.querySelectorAll('.rtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#hd').hidden=t!=='h';$('#bd').hidden=t!=='b'}
+const hl=j=>esc(j).replace(/(&quot;[^&]*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+\.?\d*)/g,(m,s,c,b,n)=>s?(c?`<span class="k">${s}</span>${c}`:`<span class="s">${s}</span>`):`<span class="n">${m}</span>`);
+async function send(){const un=[...($('#u').value+$('#bd').value+$('#hd').value).matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]).filter(k=>V[k]===undefined||V[k]==='');
+ if(un.length){$('#resp').innerHTML=`<span class="pill bad">ยังส่งไม่ได้</span><p style="margin-top:8px">ยังไม่มีค่า {{${esc(un[0])}}} ให้ทำขั้นตอนก่อนหน้า (เช่น B1, B2 หรือ C1) ก่อน แล้วค่าจะถูกจำให้อัตโนมัติ</p>`;return}
+ const headers={};sub($('#hd').value).split('\n').forEach(l=>{const i=l.indexOf(':');if(i>0)headers[l.slice(0,i).trim()]=l.slice(i+1).trim()});
+ const r=await E.request({method:$('#m').value,url:sub($('#u').value),headers,body:sub($('#bd').value)});
+ const b=r.body;if(b&&typeof b==='object'){if(b.recordId)V.recordId=b.recordId;if(b.patientRef)V.patientRef=b.patientRef;if(b.consentId)V.consentId=b.consentId;if(b.resourceType==='Patient'&&r.status<300)V.patientId=b.id;if(b.resourceType==='Observation'&&r.status<300)V.obsId=b.id}
+ const bad=r.status>=400,exp=curId&&R[curId].e;
+ $('#resp').innerHTML=`<div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill ${bad?'bad':''}">${r.status}</span><span class="mut mono">${r.ms} ms</span>${exp?(r.status===exp?'<span class="mut">✓ ตรงกับที่ใบสั่งงานคาดไว้</span>':`<span class="mut">ใบสั่งงานคาดว่าได้ ${exp} (ถ้าต่าง ลองดูว่าแก้อะไรไป)</span>`):''}</div>`+
+  (r.headers&&r.headers.location?`<p class="mono mut" style="margin-top:6px">Location: ${esc(r.headers.location)}</p>`:'')+`<pre>${hl(JSON.stringify(b,null,2))}</pre>`;
+ renderVars();renderAll();if(r.status===200&&b&&b.resource&&0){}
+ const ev=E.state.events.at(-1);if(ev&&!ev.shown){ev.shown=1;const t=$('#toast');t.textContent=ev.text;t.style.display='block';setTimeout(()=>t.style.display='none',6000)}return r}
+async function play(){const ids=['c1','d1','d2','d3','d4','d5','d6','d7','d8'];$('#play').disabled=true;for(const id of ids){await load(id);await new Promise(r=>setTimeout(r,900));await send();await new Promise(r=>setTimeout(r,1800))}$('#play').disabled=false}
+// ---- แท็บล่าง
+const TABS=[['chain','บล็อกเชน'],['store','ที่เก็บ FHIR (นอกเชน)'],['cons','Consent และ audit'],['hash','Hash lab'],['ws','ใบงาน']];let curTab='chain';
+function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" aria-pressed="${k===curTab}">${t}</button>`).join('');$('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{curTab=b.dataset.k;renderTabs();renderAll()})}
+const sh=h=>h.slice(0,10)+'…'+h.slice(-4);
+async function paneChain(){const v=await E.verifyChain(),ch=E.state.chain;
+ const sum=v.valid?(v.matchesReplica?'เชนถูกต้อง และตรงกับสำเนาของ สสจ.':'เชนต่อกันได้ แต่ hash ปลายเชนไม่ตรงกับสำเนาของ สสจ. (มีการเขียนทับทั้งเชน)'):`เชนไม่ถูกต้อง: ผิดตั้งแต่บล็อก ${v.brokenAt}`;
+ return `<div class="verdict ${v.matchesReplica?'':'bad'}" role="status">${sum}</div><p class="mut" style="margin-bottom:10px">สำเนาของ สสจ. ถือ hash ปลายเชน <span class="mono hh">${sh(v.replicaTip)}</span> · แก้ข้อความในกล่องของบล็อกใดก็ได้ แล้วกดนอกกล่อง</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button id="rw" class="warn">ผู้โจมตีคำนวณ hash ใหม่ทั้งเชน</button><button id="rs">รีเซ็ตระบบทั้งหมด</button></div><div class="chain">`+
+ ch.map((b,i)=>{const r=v.rows[i],bad=!r.selfOk||!r.linkOk,sus=!bad&&v.brokenAt>=0&&i>v.brokenAt;return `<div class="blk ${bad?'bad':sus?'sus':''}"><b>บล็อก ${b.index} · ${esc(b.fn)}</b><span class="mono mut">${esc(b.msp)} · ${esc(b.time.slice(11,19))}</span><label class="mut" style="font-size:12px" for="t${i}">ข้อมูลธุรกรรม (แก้ได้)</label><textarea id="t${i}" data-i="${i}" spellcheck="false">${esc(JSON.stringify(b.args))}</textarea><span class="mono"><span class="mut">prevHash</span> <span class="hh">${sh(b.prevHash)}</span></span><span class="mono"><span class="mut">hash เก็บไว้</span> <span class="hh">${sh(b.hash)}</span></span><span class="mono ${r.selfOk?'':'hh me'}"><span class="mut">hash คำนวณใหม่</span> <span class="hh me">${sh(r.computed)}</span></span><b style="font-size:13px;color:${bad?'var(--red)':sus?'var(--amb)':'var(--blue)'}">${bad?(r.selfOk?'prevHash ไม่ตรง':'เนื้อหาถูกแก้'):sus?'อยู่หลังจุดที่พัง':'ตรงกัน'}</b></div>`}).join('')+'</div>'}
+function paneStore(){const docs=[...E.state.fhir.values()].sort((a,b)=>(a.resourceType+a.id).localeCompare(b.resourceType+b.id));return `<p class="mut" style="margin-bottom:10px">เอกสาร FHIR ทั้งหมดที่เก็บนอกเชน (${docs.length} รายการ) รายการที่มีป้าย "มี hash บนเชน" ผ่าน gateway แล้ว</p><div id="stl"></div>`}
+async function fillStore(){const el=$('#stl');if(!el)return;const docs=[...E.state.fhir.values()].sort((a,b)=>(a.resourceType+a.id).localeCompare(b.resourceType+b.id));let h='';for(const d of docs){const rec=E.state.records.get(d.id);let badge='';if(rec){const ok=(await ThaiChain.fhirHash(d))===rec.docHash;badge=`<span class="tag" style="${ok?'':'border-color:var(--red);color:var(--red)'}">${ok?'มี hash บนเชน · ตรง':'มี hash บนเชน · ไม่ตรง!'}</span>`}h+=`<details><summary><b>${esc(d.resourceType)}/${esc(d.id)}</b><span class="mut mono">v${esc(d.meta.versionId)}</span>${badge}</summary><pre>${hl(JSON.stringify(d,null,2))}</pre></details>`}el.innerHTML=h}
+function paneCons(){const S=E.state,cs=[...S.consents.values()];return `<div class="cols"><div><h3>Consent ที่ผู้ป่วยให้ไว้</h3><div class="scroll"><table><tr><th>รหัส</th><th>ให้แก่</th><th>วัตถุประสงค์</th><th>สถานะ</th></tr>${cs.map(c=>`<tr><td class="mono">${esc(c.consentId)}</td><td>${esc(c.granteeMSP)}</td><td>${esc(c.purpose)}</td><td style="color:${c.status==='ACTIVE'?'var(--blue)':'var(--red)'}">${c.status}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">ยังไม่มี (ทำ D2)</td></tr>'}</table></div></div><div><h3>Audit log (ประวัติการเข้าถึง)</h3><div class="scroll"><table><tr><th>เวลา</th><th>ผู้ใช้</th><th>องค์กร</th><th>ใช้สิทธิ์</th></tr>${S.logs.map(l=>`<tr><td class="mono">${esc(l.txTimestamp.slice(11,19))}</td><td class="mono">${esc(l.actorId)}</td><td>${esc(l.actorMSP)}</td><td style="color:${l.breakGlass?'var(--red)':'inherit'}">${esc(l.consentId)}${l.breakGlass?' ⚠':''}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">ยังไม่มี (ทำ D3)</td></tr>'}</table></div></div></div>`+(S.events.length?'<h3 style="margin-top:14px">แจ้งเตือนถึงผู้ป่วย</h3>'+S.events.map(e=>`<p style="border-left:3px solid var(--red);padding-left:10px;margin-top:6px">${esc(e.text)}</p>`).join(''):'')}
+function paneHash(){return `<p class="mut" style="margin-bottom:10px">SHA-256 คำนวณจริงในเบราว์เซอร์ ลองแก้ข้อความ B ทีละตัวอักษร (เช่น 7.2 เป็น 7.3) แล้วดูว่า hash เปลี่ยนไปกี่บิต</p><div class="cols"><div><label for="hA"><b>ข้อความ A</b></label><textarea id="hA" rows="4" spellcheck="false">{"patient":"P-0001","hba1c":7.2}</textarea></div><div><label for="hB"><b>ข้อความ B</b></label><textarea id="hB" rows="4" spellcheck="false">{"hba1c":7.2,"patient":"P-0001"}</textarea></div></div><label style="display:flex;gap:8px;align-items:center;margin:10px 0;min-height:44px"><input type="checkbox" id="hC" style="width:22px;height:22px"> เรียง key ก่อน hash (canonical JSON)</label><div id="hOut"></div>`}
+async function runHash(){const f=(id)=>{let t=$(id).value;if($('#hC').checked){try{t=ThaiChain.canonicalize(JSON.parse(t))}catch(e){}}return t};const a=await ThaiChain.sha256(f('#hA')),b=await ThaiChain.sha256(f('#hB'));let d=0,A='',B='';for(let i=0;i<64;i++){const x=parseInt(a[i],16)^parseInt(b[i],16);for(let k=0;k<4;k++)d+=(x>>k)&1;A+=a[i]===b[i]?a[i]:`<b>${a[i]}</b>`;B+=a[i]===b[i]?b[i]:`<b>${b[i]}</b>`}
+ $('#hOut').innerHTML=`<p class="mono hx">A: ${A}</p><p class="mono hx">B: ${B}</p><p style="margin-top:8px"><b>${a===b?'hash เท่ากัน (ข้อมูลเหมือนกันทุกไบต์)':`ต่างกัน ${d} จาก 256 บิต (${Math.round(d/2.56)}%)`}</b></p>`}
+const QS=[['A','1','status code ของ GET /health คืออะไร และ JSON มี key อะไรบ้าง'],['A','2','ใน Patient ของ pt-001 หา resourceType, birthDate และ name แล้วเขียนค่า'],['A','3','GET /fhir/Patient/pt-999 ได้ status อะไร มีความหมายว่าอะไร'],['B','4','POST Patient สำเร็จได้ status และ id อะไร (ดูใน Location ด้วย)'],['B','5','ส่ง Observation โดยไม่มี code ได้ status อะไร server บอกให้แก้อะไร'],['B','6','ส่งด้วย Content-Type: text/plain ได้ status อะไร ทำไม'],['B','7','หลัง PUT versionId เปลี่ยนจากเท่าไรเป็นเท่าไร'],['C','8','เปลี่ยนข้อความ 1 ตัวอักษร hash เปลี่ยนกี่บิต (เป็น %)'],['C','9','เปิด canonical แล้ว hash ของ A กับ B เท่ากันไหม เพราะอะไร'],['C','10','แก้บล็อก 1 แล้วบล็อกใดเป็นสีแดง บล็อกใดเป็นสีเหลือง'],['C','11','ถ้าผู้โจมตีคำนวณ hash ใหม่ทั้งเชน ใครจับได้ และจับด้วยอะไร'],['D','12','ขอดูโดยไม่มี consent ได้ status อะไร เชนมีบล็อกเพิ่มไหม'],['D','13','หลังมี consent ค่า verified คืออะไร chainHash กับ actualHash เป็นอย่างไร'],['D','14','break-glass ต้องระบุอะไร และระบบทำอะไรต่อ'],['D','15','หลังถอน consent ขอดูอีกครั้งได้อะไร'],['E','16','หลังแอบแก้ DB gateway ตอบ status อะไร อะไรไม่ตรงกัน'],['E','17','/chain/verify ยัง valid ไหม ทำไม'],['E','18','สรุป 1-2 บรรทัด บล็อกเชนเก็บอะไร และไม่เก็บอะไร ทำไม']];
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
+function paneWs(){return `<h2>ใบงาน (บันทึกในเครื่องอัตโนมัติ)</h2><div class="cols" style="margin-bottom:12px"><div><label for="wn">ชื่อ-สกุล</label><input id="wn" data-w="name" value="${esc(LS('w_name'))}"></div><div><label for="wi">รหัสนักศึกษา</label><input id="wi" data-w="id" value="${esc(LS('w_id'))}"></div></div>`+QS.map(([s,n,q])=>`<div class="q"><label for="q${n}">${n}. [${s}] ${esc(q)}</label><textarea id="q${n}" data-w="q${n}" rows="2">${esc(LS('w_q'+n))}</textarea></div>`).join('')+`<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button id="wc" class="go">คัดลอกคำตอบ</button><span id="wm" class="mut"></span></div>`}
+let paneToken=0;
+async function renderAll(){const tk=++paneToken;const p=$('#panes');if(document.activeElement&&p.contains(document.activeElement)&&curTab==='ws')return;
+ const html=curTab==='chain'?await paneChain():curTab==='store'?paneStore():curTab==='cons'?paneCons():curTab==='hash'?paneHash():paneWs();if(tk!==paneToken)return;p.innerHTML=`<div class="pane p-${curTab}">${html}</div>`;
+ if(curTab==='chain'){document.querySelectorAll('.blk textarea').forEach(t=>t.onchange=async()=>{try{E.state.chain[+t.dataset.i].args=JSON.parse(t.value)}catch(e){E.state.chain[+t.dataset.i].args=['(แก้เป็นข้อความ)',t.value]}renderAll()});$('#rw').onclick=async()=>{await E.rewriteChain();renderAll()};$('#rs').onclick=()=>$('#rst')?.click()}
+ if(curTab==='store')fillStore();if(curTab==='hash'){['#hA','#hB','#hC'].forEach(s=>$(s).oninput=runHash);$(' #hC').onchange=runHash;runHash()}
+ if(curTab==='ws'){p.querySelectorAll('[data-w]').forEach(t=>t.oninput=()=>LS('w_'+t.dataset.w.replace(/^name$/,'name').replace(/^q(\d+)$/,'q$1'),t.value));$('#wc').onclick=async()=>{const txt='ชื่อ: '+LS('w_name')+'\nรหัส: '+LS('w_id')+'\n\n'+QS.map(([s,n,q])=>n+'. '+q+'\n   ตอบ: '+LS('w_q'+n)).join('\n');try{await navigator.clipboard.writeText(txt);$('#wm').textContent='คัดลอกแล้ว วางในอีเมลหรือ LMS ได้เลย'}catch(e){$('#wm').textContent='คัดลอกไม่ได้ ให้เลือกข้อความด้านล่าง';p.insertAdjacentHTML('beforeend','<textarea rows="8" readonly>'+esc(txt)+'</textarea>')}}}}
+// ---- จับเวลา
+setInterval(()=>{if(!timerOn)return;secs++;$('#clock').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');let acc=0,idx=ST.length-1;for(let i=0;i<ST.length;i++){acc+=ST[i].min*60;if(secs<acc){idx=i;break}}if(secs%5===0||idx!==station&&0){}if(idx!==station&&secs%60===0){station=idx;renderGuide()}renderTL()},1000);
+$('#tgo').onclick=()=>{timerOn=!timerOn;$('#tgo').textContent=timerOn?'หยุดชั่วคราว':'เริ่มจับเวลา'};$('#tzero').onclick=()=>{secs=0;timerOn=false;$('#tgo').textContent='เริ่มจับเวลา';$('#clock').textContent='0:00';renderTL()};
+document.querySelectorAll('.rtabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));$('#send').onclick=send;document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter')send()});
+(async()=>{await E.reset();renderTL();renderGuide();renderTabs();renderVars();await load('a1');renderAll()})();
+}</script></body></html>
